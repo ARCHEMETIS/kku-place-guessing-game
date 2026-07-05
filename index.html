@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ทายสถานที่ใน มข. 🎓</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: "Segoe UI", "Leelawadee UI", "Noto Sans Thai", Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1a0b2e 0%, #2d1b4e 40%, #7b2d43 100%);
+    color: #fff;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 4vmin;
+    text-align: center;
+  }
+  .screen.active { display: flex; }
+
+  /* ---------- หน้าเริ่มต้น ---------- */
+  h1.logo {
+    font-size: 7vmin;
+    font-weight: 800;
+    background: linear-gradient(90deg, #ffd86e, #ff8fab, #b892ff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 1vmin;
+  }
+  .subtitle { font-size: 2.8vmin; opacity: .85; margin-bottom: 4vmin; }
+
+  .setup-box {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 24px;
+    padding: 4vmin;
+    width: min(90vw, 720px);
+    backdrop-filter: blur(6px);
+  }
+
+  .row { display: flex; gap: 2vmin; justify-content: center; flex-wrap: wrap; margin-bottom: 3vmin; }
+
+  .time-btn {
+    font-family: inherit;
+    font-size: 2.6vmin;
+    padding: 1.5vmin 3.5vmin;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.3);
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .time-btn:hover { background: rgba(255,255,255,.12); }
+  .time-btn.selected {
+    background: #ffd86e;
+    border-color: #ffd86e;
+    color: #2d1b4e;
+    font-weight: 700;
+  }
+
+  input#playerName {
+    font-family: inherit;
+    font-size: 2.8vmin;
+    padding: 1.5vmin 3vmin;
+    border-radius: 999px;
+    border: 2px solid rgba(255,255,255,.3);
+    background: rgba(0,0,0,.25);
+    color: #fff;
+    text-align: center;
+    width: min(70vw, 420px);
+    outline: none;
+  }
+  input#playerName:focus { border-color: #ffd86e; }
+
+  .big-btn {
+    font-family: inherit;
+    font-size: 3.5vmin;
+    font-weight: 800;
+    padding: 2vmin 8vmin;
+    border-radius: 999px;
+    border: none;
+    cursor: pointer;
+    background: linear-gradient(90deg, #ffd86e, #ff8fab);
+    color: #2d1b4e;
+    box-shadow: 0 8px 30px rgba(255, 143, 171, .4);
+    transition: transform .12s;
+  }
+  .big-btn:hover { transform: scale(1.05); }
+  .big-btn:active { transform: scale(.97); }
+
+  .hint-text { font-size: 2vmin; opacity: .6; margin-top: 3vmin; line-height: 1.8; }
+  .hint-text kbd {
+    background: rgba(255,255,255,.15);
+    border-radius: 6px;
+    padding: .2vmin 1vmin;
+    font-family: inherit;
+    border: 1px solid rgba(255,255,255,.25);
+  }
+
+  details.edit-list { margin-top: 3vmin; width: 100%; }
+  details.edit-list summary { cursor: pointer; font-size: 2.2vmin; opacity: .7; }
+  details.edit-list textarea {
+    width: 100%;
+    height: 22vmin;
+    margin-top: 1.5vmin;
+    background: rgba(0,0,0,.35);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 12px;
+    padding: 1.5vmin;
+    font-family: inherit;
+    font-size: 2vmin;
+    resize: vertical;
+  }
+
+  /* ---------- นับถอยหลัง ---------- */
+  #countdownNum {
+    font-size: 30vmin;
+    font-weight: 900;
+    color: #ffd86e;
+    animation: pop .9s ease-out infinite;
+  }
+  @keyframes pop {
+    0% { transform: scale(.3); opacity: 0; }
+    30% { transform: scale(1.15); opacity: 1; }
+    60% { transform: scale(1); }
+    100% { transform: scale(1); opacity: .9; }
+  }
+  #countdownLabel { font-size: 4vmin; margin-bottom: 2vmin; opacity: .85; }
+
+  /* ---------- หน้าเล่นเกม ---------- */
+  #screen-game { justify-content: space-between; padding: 0; }
+
+  .topbar {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 2.5vmin 4vmin;
+    font-size: 3.2vmin;
+    font-weight: 700;
+  }
+  .timer-wrap { display: flex; align-items: center; gap: 1.5vmin; }
+  #timerText { font-size: 5vmin; font-variant-numeric: tabular-nums; color: #ffd86e; }
+  #timerText.danger { color: #ff5c7a; animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+
+  .scorebox { display: flex; gap: 4vmin; }
+  .scorebox .ok   { color: #6effa8; }
+  .scorebox .skip { color: #ff8fab; }
+
+  #timebar-track {
+    width: 100%;
+    height: 1.4vmin;
+    background: rgba(255,255,255,.12);
+  }
+  #timebar {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #6effa8, #ffd86e, #ff5c7a);
+    transition: width .25s linear;
+  }
+
+  .word-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2vmin;
+    width: 100%;
+    padding: 1vmin 4vmin;
+    min-height: 0;
+  }
+  #wordImg {
+    flex: 1;
+    min-height: 0;
+    max-width: 90%;
+    object-fit: contain;
+    border-radius: 16px;
+    box-shadow: 0 10px 50px rgba(0,0,0,.5);
+    animation: wordIn .3s ease-out;
+  }
+  #wordImg.hidden { display: none; }
+  #word {
+    font-size: 9vmin;
+    font-weight: 900;
+    line-height: 1.25;
+    text-shadow: 0 6px 40px rgba(0,0,0,.5);
+    animation: wordIn .3s ease-out;
+  }
+  #word.with-img { font-size: 6.5vmin; }
+  @keyframes wordIn {
+    from { transform: translateY(4vmin) scale(.9); opacity: 0; }
+    to   { transform: none; opacity: 1; }
+  }
+  #word.small { font-size: 7vmin; }
+  #word.small.with-img { font-size: 5vmin; } /* ชื่อยาว + มีรูป ต้องเล็กสุด */
+
+  .controls {
+    display: flex;
+    width: 100%;
+  }
+  .ctrl-btn {
+    flex: 1;
+    font-family: inherit;
+    font-size: 4.5vmin;
+    font-weight: 800;
+    padding: 3.5vmin 0;
+    border: none;
+    cursor: pointer;
+    color: #fff;
+    transition: filter .1s;
+  }
+  .ctrl-btn:active { filter: brightness(1.3); }
+  .ctrl-btn small { display: block; font-size: 1.8vmin; font-weight: 400; opacity: .7; margin-top: .5vmin; }
+  #btnSkip    { background: rgba(255, 92, 122, .85); }
+  #btnCorrect { background: rgba(46, 204, 113, .85); }
+
+  #playerTag {
+    font-size: 2.6vmin;
+    background: rgba(255,255,255,.12);
+    padding: .8vmin 2.5vmin;
+    border-radius: 999px;
+  }
+
+  /* เอฟเฟกต์ flash ตอนกด */
+  #flash {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #flash.ok   { background: #2ecc71; animation: flashAnim .35s ease-out; }
+  #flash.skip { background: #ff5c7a; animation: flashAnim .35s ease-out; }
+  @keyframes flashAnim { 0% { opacity: .5; } 100% { opacity: 0; } }
+
+  /* ---------- หน้าสรุปผล ---------- */
+  #finalScore {
+    font-size: 16vmin;
+    font-weight: 900;
+    color: #ffd86e;
+    line-height: 1;
+  }
+  .final-label { font-size: 4vmin; margin: 1vmin 0 3vmin; }
+  #finalName { font-size: 3.5vmin; opacity: .9; margin-bottom: 1vmin; }
+
+  .result-lists {
+    display: flex;
+    gap: 3vmin;
+    width: min(92vw, 900px);
+    max-height: 34vh;
+    margin-bottom: 3.5vmin;
+  }
+  .result-col {
+    flex: 1;
+    background: rgba(255,255,255,.07);
+    border-radius: 16px;
+    padding: 2vmin;
+    overflow-y: auto;
+    text-align: left;
+  }
+  .result-col h3 { font-size: 2.4vmin; margin-bottom: 1vmin; position: sticky; top: 0; }
+  .result-col.ok h3 { color: #6effa8; }
+  .result-col.skip h3 { color: #ff8fab; }
+  .result-col li { font-size: 2.2vmin; line-height: 1.7; list-style: none; opacity: .9; }
+
+  .reveal-btn {
+    font-family: inherit;
+    font-size: 2vmin;
+    padding: 1vmin 2vmin;
+    border-radius: 999px;
+    border: 1px dashed rgba(255,255,255,.4);
+    background: transparent;
+    color: #ff8fab;
+    cursor: pointer;
+  }
+  .reveal-btn:hover { background: rgba(255,255,255,.1); }
+  #listSkip.hidden { display: none; }
+
+  .end-btns { display: flex; gap: 2.5vmin; flex-wrap: wrap; justify-content: center; }
+  .big-btn.secondary {
+    background: transparent;
+    border: 2px solid rgba(255,255,255,.4);
+    color: #fff;
+    box-shadow: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ หน้าเริ่มต้น ═══════════ -->
+<div class="screen active" id="screen-start">
+  <h1 class="logo">🎓 ทายสถานที่ใน มข.</h1>
+  <div class="subtitle">เลือกเพื่อน 1 คนมายืนหน้าห้อง หันหลังให้จอ — ทุกคนช่วยกันใบ้!</div>
+
+  <div class="setup-box">
+    <div class="row">
+      <input id="playerName" type="text" placeholder="ชื่อคนเล่น (ไม่ใส่ก็ได้)" maxlength="20">
+    </div>
+    <div class="row" id="timeRow">
+      <button class="time-btn" data-sec="60">60 วิ</button>
+      <button class="time-btn selected" data-sec="90">90 วิ</button>
+      <button class="time-btn" data-sec="120">120 วิ</button>
+    </div>
+    <button class="big-btn" id="btnStart">เริ่มเกม ▶</button>
+    <div id="poolInfo" style="font-size:2.2vmin; opacity:.7; margin-top:1.5vmin;"></div>
+
+    <details class="edit-list">
+      <summary>✏️ แก้ไขรายชื่อสถานที่ — บรรทัดละ 1 ที่ รูปแบบ: ชื่อ | ไฟล์รูป (ไม่มีรูปใส่แค่ชื่อก็ได้)</summary>
+      <textarea id="placeList"></textarea>
+    </details>
+  </div>
+
+  <div class="hint-text">
+    ระหว่างเล่น: กด <kbd>→</kbd> หรือ <kbd>Enter</kbd> = ตอบถูก &nbsp;|&nbsp;
+    กด <kbd>←</kbd> หรือ <kbd>Space</kbd> = ข้าม<br>
+    แนะนำกด <kbd>F11</kbd> ให้เต็มจอก่อนขึ้นโปรเจคเตอร์
+  </div>
+</div>
+
+<!-- ═══════════ นับถอยหลัง ═══════════ -->
+<div class="screen" id="screen-countdown">
+  <div id="countdownLabel">หันหลังให้จอได้เลย! 🙈</div>
+  <div id="countdownNum">3</div>
+</div>
+
+<!-- ═══════════ หน้าเล่นเกม ═══════════ -->
+<div class="screen" id="screen-game">
+  <div class="topbar">
+    <div class="scorebox">
+      <span class="ok">✓ <span id="scoreOk">0</span></span>
+      <span class="skip">✗ <span id="scoreSkip">0</span></span>
+    </div>
+    <div id="playerTag"></div>
+    <div class="timer-wrap">⏱ <span id="timerText">90</span></div>
+  </div>
+  <div id="timebar-track"><div id="timebar"></div></div>
+
+  <div class="word-area">
+    <img id="wordImg" class="hidden" alt="">
+    <div id="word"></div>
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn" id="btnSkip">✗ ข้าม<small>← หรือ Space</small></button>
+    <button class="ctrl-btn" id="btnCorrect">✓ ถูกต้อง!<small>→ หรือ Enter</small></button>
+  </div>
+  <div id="flash"></div>
+</div>
+
+<!-- ═══════════ หน้าสรุปผล ═══════════ -->
+<div class="screen" id="screen-end">
+  <div id="finalName"></div>
+  <div id="finalScore">0</div>
+  <div class="final-label">คะแนน 🎉</div>
+
+  <div class="result-lists">
+    <div class="result-col ok">
+      <h3>✓ ตอบถูก</h3>
+      <ul id="listOk"></ul>
+    </div>
+    <div class="result-col skip">
+      <h3>✗ ข้าม (<span id="skipCount">0</span>)</h3>
+      <button id="btnReveal" class="reveal-btn">👀 ดูเฉลย (ระวังสปอยล์คนต่อไป!)</button>
+      <ul id="listSkip" class="hidden"></ul>
+    </div>
+  </div>
+
+  <div class="end-btns">
+    <button class="big-btn" id="btnAgain">เล่นคนต่อไป 🔄</button>
+    <button class="big-btn secondary" id="btnHome">กลับหน้าแรก</button>
+  </div>
+</div>
+
+<script>
+// ═══════════ รายชื่อสถานที่ใน มข. (ชื่อ | ไฟล์รูปในโฟลเดอร์เดียวกัน — ไม่มีรูปใส่แค่ชื่อ) ═══════════
+const DEFAULT_PLACES = [
+  // ── มีรูป ──
+  "กองพัฒนานักศึกษา (กองพัฒ) | กองพัฒ.jpeg",
+  "บึงสีฐาน | บึงศรีฐาน.png",
+  "บ่อบำบัดน้ำเสีย | บ่อบำบัด.jpg",
+  "มัสยิดกลาง | มัสยิดกลาง.jpeg",
+  "โรงอาหารเภสัช | ร้านเภสัช.jpeg",
+  "สระพลาสติก | สระพลาสติก.jpg",
+  "สะพานขาว | สะพานขาว.png",
+  "หอพยาบาล | หอพยาบาล.jpeg",
+  "ศาลเจ้าพ่อมอดินแดง | เจ้าพ่อ.jpeg",
+  "โรงชาย (โรงอาหารชาย) | โรงชาย.jpeg",
+  // ── คำล้วน (ไม่มีรูป) ──
+  "ประตูมอดินแดง",
+  "สำนักหอสมุด (ห้องสมุดกลาง)",
+  "คอมเพล็กซ์ (ศูนย์อาหารและบริการ)",
+  "ศูนย์ประชุมกาญจนาภิเษก",
+  "ตึกอธิการบดี (อาคารสิริคุณากร)",
+  "โรงพยาบาลศรีนครินทร์",
+  "สนามกีฬา 50 ปี มข.",
+  "อาคารพลศึกษา",
+  "สวนร่มเกล้ากัลปพฤกษ์",
+  "ตลาดมอดินแดง (มอตลาด)",
+  "หอพักนพรัตน์",
+  "หอแปดหลัง",
+  "คณะแพทยศาสตร์",
+  "คณะวิศวกรรมศาสตร์",
+  "คณะเกษตรศาสตร์",
+  "คณะศึกษาศาสตร์",
+  "คณะวิทยาศาสตร์",
+  "คณะมนุษยศาสตร์ฯ",
+  "คณะบริหารธุรกิจฯ",
+  "คณะสถาปัตยกรรมศาสตร์",
+  "คณะพยาบาลศาสตร์",
+  "คณะทันตแพทยศาสตร์",
+  "คณะเภสัชศาสตร์",
+  "คณะนิติศาสตร์",
+  "คณะศิลปกรรมศาสตร์",
+  "อุทยานเทคโนโลยีการเกษตร",
+  "แปลงนาคณะเกษตร",
+  "อาคารเรียนรวม",
+  "ศาลาพระราชทานปริญญาบัตร",
+  "หอศิลปวัฒนธรรม มข.",
+  "พิพิธภัณฑ์ธรรมชาติวิทยา",
+  "รถบัส KKU Smart Transit",
+  "ศูนย์อาหารหนองแวง",
+  "สถาบันภาษา",
+  "ไปรษณีย์ มข.",
+  "7-11 ในมอ",
+  "กังสดาล",
+  "หลังมอ",
+  "U-Center",
+  "ถนนรอบบึงสีฐาน (ทางวิ่ง)",
+  "ลานกิจกรรมองค์การนักศึกษา",
+  "ศูนย์คอมพิวเตอร์",
+];
+
+// ═══════════ สถานะเกม ═══════════
+let roundSec = 90;
+let timeLeft = 0;
+let timerId = null;
+let deck = [];         // คำที่ยังไม่ได้ใช้ (สับแล้ว)
+let currentWord = "";
+let okWords = [];
+let skipWords = [];
+let playing = false;
+const usedNames = new Set(); // คำที่ถูกโชว์ไปแล้วในรอบก่อน ๆ — จะไม่สุ่มซ้ำจนกว่าคำจะหมด
+
+const $ = (id) => document.getElementById(id);
+const screens = ["screen-start", "screen-countdown", "screen-game", "screen-end"];
+function show(id) {
+  screens.forEach(s => $(s).classList.toggle("active", s === id));
+}
+
+// ═══════════ เสียง (Web Audio — ไม่ต้องมีไฟล์เสียง) ═══════════
+let audioCtx = null;
+function beep(freq, dur, type = "sine", vol = 0.25) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start();
+    o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* เสียงไม่สำคัญ ถ้าเล่นไม่ได้ก็ข้าม */ }
+}
+const sndCorrect = () => { beep(880, .15, "sine"); setTimeout(() => beep(1320, .2, "sine"), 100); };
+const sndSkip    = () => beep(200, .3, "sawtooth", .15);
+const sndTick    = () => beep(1000, .08, "square", .1);
+const sndEnd     = () => { beep(660, .3); setTimeout(() => beep(550, .3), 250); setTimeout(() => beep(440, .6), 500); };
+const sndCount   = () => beep(600, .15, "triangle");
+const sndGo      = () => beep(1200, .4, "triangle");
+
+// ═══════════ หน้าเริ่มต้น ═══════════
+$("placeList").value = DEFAULT_PLACES.join("\n");
+window.addEventListener("DOMContentLoaded", updatePoolInfo);
+
+document.querySelectorAll(".time-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".time-btn").forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    roundSec = parseInt(btn.dataset.sec, 10);
+  });
+});
+
+function updatePoolInfo() {
+  const places = parsePlaces($("placeList").value);
+  const left = places.filter(p => !usedNames.has(p.name)).length;
+  $("poolInfo").textContent = `🃏 คำที่ยังไม่เคยออก: ${left} / ${places.length} คำ`;
+}
+
+$("btnStart").addEventListener("click", startCountdown);
+$("btnAgain").addEventListener("click", () => {
+  $("playerName").value = "";
+  show("screen-start");
+  updatePoolInfo();
+  $("playerName").focus();
+});
+$("btnHome").addEventListener("click", () => { show("screen-start"); updatePoolInfo(); });
+$("placeList").addEventListener("input", updatePoolInfo);
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ═══════════ นับถอยหลัง 3-2-1 ═══════════
+function parsePlaces(text) {
+  // แต่ละบรรทัด: "ชื่อสถานที่ | ไฟล์รูป" (ไม่มีรูปก็ได้ ใส่แค่ชื่อ)
+  return text.split("\n").map(line => {
+    const [name, img] = line.split("|").map(s => s.trim());
+    if (!name) return null;
+    return { name, img: img || null };
+  }).filter(Boolean);
+}
+
+function startCountdown() {
+  const places = parsePlaces($("placeList").value);
+  if (places.length < 3) { alert("ใส่สถานที่อย่างน้อย 3 ที่ก่อนนะ!"); return; }
+
+  // เอาเฉพาะคำที่ยังไม่เคยออก — ถ้าเหลือน้อยเกินไปให้ล้างแล้ววนใหม่ทั้งชุด
+  let pool = places.filter(p => !usedNames.has(p.name));
+  let recycled = false;
+  if (pool.length < 3) {
+    usedNames.clear();
+    pool = places;
+    recycled = true;
+  }
+  deck = shuffle(pool);
+  okWords = [];
+  skipWords = [];
+
+  $("countdownLabel").textContent = recycled
+    ? "คำหมดแล้ว วนชุดใหม่! 🔁 หันหลังให้จอได้เลย 🙈"
+    : "หันหลังให้จอได้เลย! 🙈";
+  show("screen-countdown");
+  let n = 3;
+  $("countdownNum").textContent = n;
+  sndCount();
+  const cd = setInterval(() => {
+    n--;
+    if (n > 0) {
+      $("countdownNum").textContent = n;
+      sndCount();
+    } else {
+      clearInterval(cd);
+      sndGo();
+      startGame();
+    }
+  }, 1000);
+}
+
+// ═══════════ เล่นเกม ═══════════
+function startGame() {
+  playing = true;
+  timeLeft = roundSec;
+  const name = $("playerName").value.trim();
+  $("playerTag").textContent = name ? `🎤 ${name}` : "🎤 คนเล่นหน้าห้อง";
+  updateScore();
+  updateTimer();
+  nextWord();
+  show("screen-game");
+
+  timerId = setInterval(() => {
+    timeLeft--;
+    updateTimer();
+    if (timeLeft <= 5 && timeLeft > 0) sndTick();
+    if (timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function updateTimer() {
+  $("timerText").textContent = timeLeft;
+  $("timerText").classList.toggle("danger", timeLeft <= 10);
+  $("timebar").style.width = (timeLeft / roundSec * 100) + "%";
+}
+
+function updateScore() {
+  $("scoreOk").textContent = okWords.length;
+  $("scoreSkip").textContent = skipWords.length;
+}
+
+function nextWord() {
+  if (deck.length === 0) {
+    // คำหมดทุกใบแล้ว — จบรอบ สรุปผลเลย
+    endGame();
+    return;
+  }
+  currentWord = deck.pop();
+  usedNames.add(currentWord.name); // โชว์แล้วถือว่าใช้แล้ว รอบหน้าไม่สุ่มซ้ำ
+  const w = $("word");
+  const img = $("wordImg");
+  w.textContent = currentWord.name;
+  w.classList.toggle("small", currentWord.name.length > 18);
+  w.classList.toggle("with-img", !!currentWord.img);
+  if (currentWord.img) {
+    img.src = encodeURI(currentWord.img);
+    img.classList.remove("hidden");
+    img.onerror = () => img.classList.add("hidden"); // หาไฟล์รูปไม่เจอก็โชว์แค่ชื่อ
+  } else {
+    img.classList.add("hidden");
+    img.removeAttribute("src");
+  }
+  [w, img].forEach(el => {
+    el.style.animation = "none";
+    void el.offsetWidth; // restart animation
+    el.style.animation = "";
+  });
+}
+
+function flash(cls) {
+  const f = $("flash");
+  f.className = "";
+  void f.offsetWidth;
+  f.className = cls;
+}
+
+function answer(correct) {
+  if (!playing) return;
+  if (correct) {
+    okWords.push(currentWord);
+    sndCorrect();
+    flash("ok");
+  } else {
+    skipWords.push(currentWord);
+    sndSkip();
+    flash("skip");
+  }
+  updateScore();
+  nextWord();
+}
+
+$("btnCorrect").addEventListener("click", () => answer(true));
+$("btnSkip").addEventListener("click", () => answer(false));
+
+document.addEventListener("keydown", (e) => {
+  if (!playing) return;
+  if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); answer(true); }
+  if (e.key === "ArrowLeft"  || e.key === " ")     { e.preventDefault(); answer(false); }
+});
+
+// ═══════════ จบเกม ═══════════
+function endGame() {
+  if (!playing) return; // กันเรียกซ้ำ (การ์ดหมดพร้อมเวลาหมดพอดี)
+  playing = false;
+  clearInterval(timerId);
+  sndEnd();
+
+  const name = $("playerName").value.trim();
+  $("finalName").textContent = name ? `🎤 ${name}` : "";
+  $("finalScore").textContent = okWords.length;
+  $("listOk").innerHTML   = okWords.map(w => `<li>✓ ${w.name}</li>`).join("") || "<li>—</li>";
+  $("listSkip").innerHTML = skipWords.map(w => `<li>✗ ${w.name}</li>`).join("") || "<li>—</li>";
+  $("skipCount").textContent = skipWords.length;
+  // ซ่อนเฉลยคำที่ข้ามไว้ก่อน กันสปอยล์คนเล่นคนต่อไป
+  $("listSkip").classList.add("hidden");
+  $("btnReveal").style.display = skipWords.length ? "" : "none";
+  show("screen-end");
+}
+
+$("btnReveal").addEventListener("click", () => {
+  $("listSkip").classList.remove("hidden");
+  $("btnReveal").style.display = "none";
+});
+</script>
+</body>
+</html>
